@@ -24,7 +24,7 @@ const dashboardPage = () => {
         <View style={styles.header}>
           {/* Pressable in future */}
           <View>
-            <Text style={styles.Greetingtext}>Good morning, Alex</Text>
+            <Text style={styles.Greetingtext}>Good morning, Aeryun</Text>
             <Text style={styles.dateText}>Wednesday, Oct 24</Text>
           </View>
           {/* PROFILE IMAGE */}
