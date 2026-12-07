@@ -12,7 +12,7 @@ import { BottomTabInset, Spacing } from "@/constants/theme"; // BottomTabInset =
 import { SymbolView } from "expo-symbols"; // expo icons
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const dashboardPage = () => {
+const DashboardPage = () => {
   return (
     <SafeAreaView style={styles.droidSafeArea} edges={["top"]}>
       <ScrollView
@@ -710,4 +710,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default dashboardPage;
+export default DashboardPage;

@@ -1,11 +1,21 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Entypo from "@expo/vector-icons/Entypo";
-import { GlassView } from "expo-glass-effect";
-import { Platform, StyleSheet, View } from "react-native";
-
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
+import { GlassView } from "expo-glass-effect";
 import { Tabs } from "expo-router";
+import { Platform, StyleSheet, View } from "react-native";
+// async function insertTablesToDB() {
+//   try {
+//     await InitializeDatabase(); // Added await and ()
+//     console.log("Tables created!");
+//   } catch (error) {
+//     console.error("Failed to create tables:", error);
+//   }
+// }
 export default function TabLayout() {
+  // useEffect(() => {
+  //   insertTablesToDB();
+  // }, []);
   return (
     // headerShown: false = hides the heading for each tab page
     <Tabs

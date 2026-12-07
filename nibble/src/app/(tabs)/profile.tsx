@@ -1,710 +1,676 @@
+import { MaterialIcons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import { useState } from "react";
 import {
-  Image,
-  Platform,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
-
-import { BottomTabInset, Spacing } from "@/constants/theme"; // BottomTabInset = margin, padding for bottom, Spacing = padding for all
-import { SymbolView } from "expo-symbols"; // expo icons
 import { SafeAreaView } from "react-native-safe-area-context";
+export default function ProfileScreen() {
+  const [image, setImage] = useState<string | null>(null); // string or null values (null) = default
 
-export default function dashboardPage() {
+  const pickImage = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permissionResult.granted) {
+      Alert.alert(
+        "Permission required",
+        "Permission to access the media library is required.",
+      );
+      return;
+    }
+
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 1,
+    });
+
+    console.log(result);
+
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
+    }
+  };
   return (
-    <SafeAreaView style={styles.droidSafeArea} edges={["top"]}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
-        style={styles.scrollViewContainer}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* TOP BAR WITH GREETINGS */}
-        <View style={styles.header}>
-          {/* Pressable in future */}
-          <View>
-            <Text style={styles.Greetingtext}>Good morning, Alex</Text>
-            <Text style={styles.dateText}>Wednesday, Oct 24</Text>
+        {/* Profile Avatar Hero Card */}
+        <View style={styles.avatarCard}>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatarCircle}>
+              <MaterialIcons name="person" size={44} color="#00677d" />
+            </View>
+            <Pressable style={styles.cameraButton} onPress={pickImage}>
+              <MaterialIcons name="photo-camera" size={16} color="#ffffff" />
+            </Pressable>
           </View>
-          {/* PROFILE IMAGE */}
-          <View>
-            {/* Pressable in future */}
-            <Image
-              source={{ uri: "https://wallpaperaccess.com/full/6128553.jpg" }}
-              height={50}
-              width={50}
-              style={styles.profileImage}
-              fadeDuration={1000}
-            />
-          </View>
+          <Text style={styles.profileName}>Aeryun</Text>
+          <Text style={styles.profileSub}>Local Profile</Text>
         </View>
 
-        {/* Hero Card */}
-        <View style={styles.heroCard}>
-          {/* Pressable in future */}
-          <View style={styles.gaugeContainer}>
-            <View style={styles.gaugeOuter}>
-              <View style={styles.gaugeArc}>
-                <View style={styles.gaugeInner}>
-                  <Text style={styles.gaugeLabel}>NET REMAINING</Text>
-                  <Text style={styles.gaugeValue}>620</Text>
-                  <Text style={styles.gaugeUnit}>kcal balance</Text>
-                  <View style={styles.targetPill}>
-                    <Text style={styles.targetText}>73% or target</Text>
-                  </View>
-                </View>
-              </View>
+        {/* Personal Details Card */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconBox}>
+              <MaterialIcons name="badge" size={18} color="#00677d" />
             </View>
-          </View>
-          <View style={styles.metricsGrid}>
-            <View style={styles.metricCard}>
-              <Text style={styles.metricLabel}>Consumed</Text>
-              <Text style={styles.metricValueBlue}>1,940 kcal</Text>
-            </View>
-
-            <View style={styles.metricCard}>
-              <Text style={styles.metricLabel}>Active Burned</Text>
-              <Text style={styles.metricValueTeal}>-260 kcal</Text>
+            <View>
+              <Text style={styles.sectionTitle}>Personal Details</Text>
+              <Text style={styles.sectionSubtitle}>
+                Used for BMR & TDEE formula
+              </Text>
             </View>
           </View>
 
-          <View style={styles.macroSection}>
-            <MacroRow
-              label="Protein"
-              current="142g"
-              target="180g"
-              percentage="78%"
-              progress={78}
-              color="#006399"
-              dotColor="#006399"
-            />
-            <MacroRow
-              label="Carbohydrates"
-              current="165g"
-              target="220g"
-              percentage="75%"
-              progress={75}
-              color="#00677d"
-              dotColor="#00b4d8"
-            />
-            <MacroRow
-              label="Fats"
-              current="48g"
-              target="65g"
-              percentage="73%"
-              progress={73}
-              color="#006875"
-              dotColor="#67bafd"
-            />
+          {/* Name Input */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>DISPLAY NAME</Text>
+            <View style={styles.inputInset}>
+              <TextInput
+                style={styles.input}
+                placeholder="Enter your name"
+                placeholderTextColor="#6d797e"
+                defaultValue="Aeryun"
+              />
+            </View>
           </View>
-        </View>
 
-        <View style={styles.energyCard}>
-          <View style={styles.energyHeader}>
-            <View style={styles.energyTitleRow}>
-              <View style={styles.energyIcon}>
-                <SymbolView
-                  name={{
-                    ios: "flame.fill",
-                    android: "local_fire_department",
-                    web: "local_fire_department",
-                  }}
-                  tintColor="#00677d"
-                  size={20}
-                  style={styles.symbol}
+          {/* Gender Selector Pills */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>BIOLOGICAL SEX</Text>
+            <View style={styles.rowGap}>
+              <TouchableOpacity style={[styles.pillButton, styles.pillActive]}>
+                <MaterialIcons name="male" size={18} color="#00677d" />
+                <Text style={[styles.pillText, styles.pillTextActive]}>
+                  Male
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.pillButton}>
+                <MaterialIcons name="female" size={18} color="#3d494d" />
+                <Text style={styles.pillText}>Female</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Age, Weight, Height Grid */}
+          <View style={styles.metricsRow}>
+            <View style={styles.metricCol}>
+              <Text style={styles.label}>AGE</Text>
+              <View style={styles.inputInset}>
+                <TextInput
+                  style={styles.inputCenter}
+                  keyboardType="numeric"
+                  defaultValue="21"
                 />
+                <Text style={styles.unitText}>yrs</Text>
               </View>
+            </View>
 
+            <View style={styles.metricCol}>
+              <Text style={styles.label}>WEIGHT</Text>
+              <View style={styles.inputInset}>
+                <TextInput
+                  style={styles.inputCenter}
+                  keyboardType="decimal-pad"
+                  defaultValue="74.0"
+                />
+                <Text style={styles.unitText}>kg</Text>
+              </View>
+            </View>
+
+            <View style={styles.metricCol}>
+              <Text style={styles.label}>HEIGHT</Text>
+              <View style={styles.inputInset}>
+                <TextInput
+                  style={styles.inputCenter}
+                  keyboardType="decimal-pad"
+                  defaultValue="170"
+                />
+                <Text style={styles.unitText}>cm</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Activity Level Card */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconBox}>
+              <MaterialIcons name="directions-bike" size={18} color="#00677d" />
+            </View>
+            <View>
+              <Text style={styles.sectionTitle}>Activity Multiplier</Text>
+              <Text style={styles.sectionSubtitle}>
+                Weekly movement & training load
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.optionList}>
+            <TouchableOpacity style={styles.optionCard}>
               <View>
-                <Text style={styles.energyTitle}>Daily Energy Balance</Text>
-                <Text style={styles.energySubtitle}>
-                  Full metabolic expenditure
+                <Text style={styles.optionTitle}>Sedentary (1.2x)</Text>
+                <Text style={styles.optionDesc}>
+                  Desk work, little to no exercise
                 </Text>
               </View>
-            </View>
+              <View style={styles.radioOuter} />
+            </TouchableOpacity>
 
-            <View style={styles.energyEstimate}>
-              <Text style={styles.energyEstimateText}>-0.12 kg est.</Text>
-            </View>
-          </View>
-
-          <View style={styles.energyGrid}>
-            <View style={styles.energyMetric}>
-              <Text style={styles.energyMetricLabel}>Basal Metabolic Rate</Text>
-              <Text style={styles.energyMetricValue}>
-                1,820 <Text style={styles.kcalText}>kcal</Text>
-              </Text>
-              <Text style={styles.passiveText}>Passive burn</Text>
-            </View>
-
-            <View style={styles.energyMetric}>
-              <Text style={styles.energyMetricLabel}>Total Expended</Text>
-              <Text style={styles.totalExpendedValue}>
-                2,480 <Text style={styles.kcalText}>kcal</Text>
-              </Text>
-              <Text style={styles.activeText}>+660 kcal Active</Text>
-            </View>
-          </View>
-
-          <View style={styles.activityTile}>
-            <View style={styles.activityIcon}>
-              <SymbolView
-                name={{
-                  ios: "figure.run",
-                  android: "directions_run",
-                  web: "directions_run",
-                }}
-                tintColor="#00677d"
-                size={22}
-                style={styles.symbol}
-              />
-            </View>
-
-            <View style={styles.activityDetails}>
-              <View style={styles.activityTitleRow}>
-                <Text style={styles.activityTitle}>Morning Tempo Run</Text>
-                <View style={styles.stravaBadge}>
-                  <Text style={styles.stravaText}>Strava</Text>
-                </View>
+            <TouchableOpacity
+              style={[styles.optionCard, styles.optionCardActive]}
+            >
+              <View>
+                <Text style={[styles.optionTitle, styles.optionTitleActive]}>
+                  Lightly Active (1.375x)
+                </Text>
+                <Text style={styles.optionDesc}>
+                  Light exercise or rides 1–3 days/wk
+                </Text>
               </View>
-              <Text style={styles.activityDescription}>
-                6.2 km • 32m • +480 kcal
+              <View style={styles.radioOuterActive}>
+                <View style={styles.radioInner} />
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.optionCard}>
+              <View>
+                <Text style={styles.optionTitle}>
+                  Moderately Active (1.55x)
+                </Text>
+                <Text style={styles.optionDesc}>
+                  Moderate training 3–5 days/wk
+                </Text>
+              </View>
+              <View style={styles.radioOuter} />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.optionCard}>
+              <View>
+                <Text style={styles.optionTitle}>Very Active (1.725x)</Text>
+                <Text style={styles.optionDesc}>
+                  Hard exercise or shifts 6–7 days/wk
+                </Text>
+              </View>
+              <View style={styles.radioOuter} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Goal & Calorie Target Card */}
+        <View style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconBox}>
+              <MaterialIcons name="track-changes" size={18} color="#00677d" />
+            </View>
+            <View>
+              <Text style={styles.sectionTitle}>Nutrition Goal</Text>
+              <Text style={styles.sectionSubtitle}>
+                Mifflin-St Jeor target adjustment
               </Text>
             </View>
-
-            <SymbolView
-              name={{
-                ios: "checkmark.circle.fill",
-                android: "check_circle",
-                web: "check_circle",
-              }}
-              tintColor="#006875"
-              size={20}
-              style={styles.symbol}
-            />
           </View>
 
-          <View style={styles.walkRow}>
-            <View style={styles.walkLabel}>
-              <SymbolView
-                name={{
-                  ios: "figure.walk",
-                  android: "nordic_walking",
-                  web: "nordic_walking",
-                }}
-                tintColor="#006875"
-                size={16}
-                style={styles.smallSymbol}
-              />
-              <Text style={styles.walkText}>Afternoon Walk & Errands</Text>
-            </View>
-            <Text style={styles.walkCalories}>+180 kcal</Text>
+          {/* Goal Type Selector */}
+          <View style={styles.goalRow}>
+            <TouchableOpacity style={[styles.goalChip, styles.goalChipActive]}>
+              <Text style={[styles.goalChipText, styles.goalChipTextActive]}>
+                Cut
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.goalChip}>
+              <Text style={styles.goalChipText}>Maintain</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.goalChip}>
+              <Text style={styles.goalChipText}>Bulk</Text>
+            </TouchableOpacity>
           </View>
-        </View>
-        <View style={styles.actionGrid}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.logMealButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <SymbolView
-              name={{
-                ios: "plus.circle",
-                android: "add_circle",
-                web: "add_circle",
-              }}
-              tintColor={"#00414f"}
-              size={24}
-              style={styles.actionSymbol}
-            />
-            <Text style={styles.logMealText}>Log Meal</Text>
-          </Pressable>
 
-          <Pressable
-            style={({ pressed }) => [
-              styles.weighInButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <SymbolView
-              name={{ ios: "scalemass", android: "scale", web: "scale" }}
-              tintColor={"#00677d"}
-              size={22}
-              style={styles.actionSymbol}
-            />
+          {/* Calculated Target Display Well */}
+          <View style={styles.targetWell}>
             <View>
-              <Text style={styles.weighInText}>Weigh In</Text>
-              <Text style={styles.weighText}>74.2kg</Text>
+              <Text style={styles.targetLabel}>DAILY CALORIE TARGET</Text>
+              <Text style={styles.targetHint}>
+                Editable override or auto-calculated
+              </Text>
             </View>
-          </Pressable>
+            <View style={styles.targetValueBox}>
+              <TextInput
+                style={styles.targetValueInput}
+                keyboardType="numeric"
+                defaultValue="1900"
+              />
+              <Text style={styles.targetUnit}>kcal</Text>
+            </View>
+          </View>
         </View>
+
+        {/* Primary Save CTA */}
+        <TouchableOpacity style={styles.saveButton} activeOpacity={0.85}>
+          <MaterialIcons name="check-circle" size={22} color="#00414f" />
+          <Text style={styles.saveButtonText}>Save Profile & Recalculate</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-// object props
-type MacRowProps = {
-  label: string;
-  current: string;
-  target: string;
-  percentage: string;
-  progress: number;
-  color: string;
-  dotColor: string;
-};
-
-function MacroRow({
-  label,
-  current,
-  target,
-  percentage,
-  progress,
-  color,
-  dotColor,
-}: MacRowProps) {
-  return (
-    <View style={styles.macroRow}>
-      <View style={styles.macroHeader}>
-        <View style={styles.macroLabelRow}>
-          <View style={[styles.macroDot, { backgroundColor: dotColor }]} />
-          <Text style={[styles.macroLabel, { color }]}>{label}</Text>
-        </View>
-
-        <Text style={styles.macroValues}>
-          {current} <Text style={styles.macroTarget}>/ {target}</Text>
-          {""}
-          <Text style={[styles.macroPercentage, { color }]}>
-            ({percentage})
-          </Text>
-        </Text>
-      </View>
-
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              width: `${progress}%`,
-              backgroundColor: dotColor,
-            },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  droidSafeArea: {
+  container: {
     flex: 1,
-    backgroundColor: "#CAF0F8",
-    paddingTop: Platform.OS === "android" ? -20 : 0,
-  },
-  scrollViewContainer: {
-    backgroundColor: "#CAF0F8",
-    padding: 16,
-    paddingBottom: 100,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
-    paddingBottom: Platform.select({
-      ios: BottomTabInset + Spacing.three,
-      android: BottomTabInset + Spacing.three,
-      default: Spacing.five,
-    }),
-    gap: Spacing.three,
+    backgroundColor: "#eefcff",
   },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  Greetingtext: {
-    fontSize: 25,
-    fontWeight: "800",
-    color: "#03045E",
-  },
-  dateText: {
-    fontSize: 15,
-    color: "#6D797E",
-    fontWeight: "500",
-    marginTop: 2,
-  },
-  profileImage: {
-    borderRadius: 24,
-    boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-  },
-  heroCard: {
-    borderRadius: 24,
-    backgroundColor: "#c3e9f1",
-    padding: 20,
-    alignItems: "center",
-    shadowColor: "#0077b6",
-    shadowOffset: { width: -4, height: -4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-  gaugeContainer: {
-    width: 224,
-    height: 224,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gaugeOuter: {
-    width: 224,
-    height: 224,
-    borderRadius: 112,
-    backgroundColor: "#b3ebff",
-    borderWidth: 10,
-    borderColor: "#dcf9ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gaugeArc: {
-    position: "absolute",
-    width: 204,
-    height: 204,
-    borderRadius: 102,
-    borderWidth: 10,
-    borderTopColor: "#00b4d8",
-    borderRightColor: "#00b4d8",
-    borderBottomColor: "#00677d",
-    borderLeftColor: "#dcf9ff",
-    transform: [{ rotate: "35deg" }],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gaugeInner: {
-    width: 144,
-    height: 144,
-    borderRadius: 72,
-    alignItems: "center",
-    justifyContent: "center",
-    transform: [{ rotate: "-35deg" }],
-  },
-  gaugeLabel: {
-    color: "#00677d",
-    fontSize: 14,
-    lineHeight: 15,
-    fontWeight: "800",
-  },
-  gaugeValue: {
-    color: "#001f24",
-    fontSize: 42,
-    lineHeight: 48,
-    fontWeight: "800",
-  },
-  gaugeUnit: {
-    color: "#6D797E",
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  targetPill: {
-    marginTop: 6,
-    backgroundColor: "#dcf9ff",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  targetText: {
-    color: "#00677d",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  metricsGrid: {
-    width: "100%",
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 8,
-  },
-  metricCard: {
-    flex: 1,
-    height: 82,
-    borderRadius: 16,
-    backgroundColor: "#dcf9ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  metricLabel: {
-    color: "#3d494d",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  metricValueBlue: {
-    color: "#00677d",
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 4,
-  },
-  metricValueTeal: {
-    color: "#006875",
-    fontSize: 18,
-    fontWeight: "800",
-    marginTop: 4,
-  },
-  macroSection: {
-    width: "100%",
-    gap: 12,
-    marginTop: 18,
-  },
-  macroRow: {
-    gap: 6,
-  },
-  macroHeader: {
+    height: 68,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    backgroundColor: "#eefcff",
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 119, 182, 0.08)",
   },
-  macroLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  macroDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  macroLabel: {
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  macroValues: {
-    color: "#3d494d",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  macroTarget: {
-    color: "#6d797e",
-  },
-  macroPercentage: {
-    fontWeight: "800",
-  },
-  progressTrack: {
-    width: "100%",
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#dcf9ff",
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 6,
-  },
-  energyCard: {
-    borderRadius: 24,
-    backgroundColor: "#c3e9f1",
-    padding: 20,
-    gap: 16,
-  },
-  energyHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  energyTitleRow: {
+  headerLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  energyIcon: {
-    width: 40,
-    height: 40,
+  logoBadge: {
+    width: 38,
+    height: 38,
     borderRadius: 12,
-    backgroundColor: "#dcf9ff",
+    backgroundColor: "#cef5fd",
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#0077b6",
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 5,
+    elevation: 2,
   },
-  energyTitle: {
-    color: "#001f24",
-    fontSize: 19,
-    lineHeight: 23,
-    fontWeight: "800",
-  },
-  energySubtitle: {
-    color: "#3d494d",
-    fontSize: 11,
-    fontWeight: "500",
-  },
-  energyEstimate: {
-    marginTop: "10",
-    backgroundColor: "#dcf9ff",
-    borderRadius: 999,
-    paddingHorizontal: 5,
-    paddingVertical: 6,
-  },
-  energyEstimateText: {
-    color: "#006875",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  energyGrid: {
+  titleRow: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 5,
   },
-  energyMetric: {
-    flex: 1,
-    minHeight: 92,
-    borderRadius: 16,
-    backgroundColor: "#dcf9ff",
-    padding: 12,
-  },
-  energyMetricLabel: {
-    color: "#3d494d",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  energyMetricValue: {
+  brandName: {
+    fontSize: 18,
+    fontWeight: "700",
     color: "#001f24",
-    fontSize: 22,
-    lineHeight: 30,
-    fontWeight: "800",
   },
-  totalExpendedValue: {
-    color: "#00677d",
-    fontSize: 22,
-    lineHeight: 30,
-    fontWeight: "800",
-  },
-  kcalText: {
-    color: "#6d797e",
+  dotSeparator: {
     fontSize: 12,
+    color: "#bcc9ce",
   },
-  passiveText: {
-    color: "#006875",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  activeText: {
+  pageTitle: {
+    fontSize: 14,
+    fontWeight: "600",
     color: "#00677d",
-    fontSize: 11,
-    fontWeight: "700",
   },
-  activityTile: {
-    minHeight: 72,
-    borderRadius: 16,
-    backgroundColor: "#dcf9ff",
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  activityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: "#c3e9f1",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  activityDetails: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  activityTitleRow: {
+  statusRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  activityTitle: {
-    color: "#001f24",
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  stravaBadge: {
-    borderRadius: 999,
-    backgroundColor: "#b3ebff",
-    paddingHorizontal: 6,
-  },
-  stravaText: {
-    color: "#00677d",
-    fontSize: 10,
-    fontWeight: "800",
-  },
-  activityDescription: {
-    color: "#3d494d",
-    fontSize: 11,
     marginTop: 2,
   },
-  walkRow: {
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#00b4d8",
+  },
+  statusText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#006875",
+    letterSpacing: 0.3,
+  },
+  headerBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#dcf9ff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#c3e9f1",
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 112,
+    gap: 18,
+  },
+  avatarCard: {
+    backgroundColor: "#cef5fd",
+    borderRadius: 24,
+    padding: 20,
+    alignItems: "center",
+    shadowColor: "#0077b6",
+    shadowOffset: { width: 4, height: 5 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  avatarRing: {
+    position: "relative",
+    padding: 4,
+    borderRadius: 48,
+    backgroundColor: "#dcf9ff",
+    borderWidth: 1,
+    borderColor: "#ffffff",
+  },
+  avatarCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: "#c9eff7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraButton: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#00677d",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#eefcff",
+  },
+  profileName: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#001f24",
+    marginTop: 10,
+  },
+  profileSub: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#3d494d",
+    marginTop: 2,
+  },
+  card: {
+    backgroundColor: "#cef5fd",
+    borderRadius: 24,
+    padding: 18,
+    gap: 14,
+    shadowColor: "#0077b6",
+    shadowOffset: { width: 4, height: 5 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  sectionIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: "#dcf9ff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#001f24",
+  },
+  sectionSubtitle: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: "#3d494d",
+  },
+  fieldGroup: {
+    gap: 6,
+  },
+  label: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#3d494d",
+    letterSpacing: 0.6,
+  },
+  inputInset: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#dcf9ff",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 46,
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
+  },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#001f24",
+  },
+  rowGap: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  pillButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: "#dcf9ff",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
+  },
+  pillActive: {
+    backgroundColor: "#b3ebff",
+    borderColor: "#00b4d8",
+  },
+  pillText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#3d494d",
+  },
+  pillTextActive: {
+    fontWeight: "700",
+    color: "#00677d",
+  },
+  metricsRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  metricCol: {
+    flex: 1,
+    gap: 6,
+  },
+  inputCenter: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#001f24",
+    textAlign: "center",
+  },
+  unitText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#6d797e",
+  },
+  optionList: {
+    gap: 10,
+  },
+  optionCard: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    backgroundColor: "#dcf9ff",
+    borderRadius: 16,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
   },
-  walkLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  optionCardActive: {
+    backgroundColor: "#b3ebff",
+    borderColor: "#00b4d8",
   },
-  walkText: {
-    color: "#3d494d",
+  optionTitle: {
     fontSize: 13,
     fontWeight: "700",
-  },
-  walkCalories: {
     color: "#001f24",
-    fontSize: 13,
-    fontWeight: "800",
   },
-  actionGrid: {
+  optionTitleActive: {
+    color: "#004e5f",
+  },
+  optionDesc: {
+    fontSize: 11,
+    color: "#3d494d",
+    marginTop: 2,
+  },
+  radioOuter: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#6d797e",
+  },
+  radioOuterActive: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#00677d",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#00677d",
+  },
+  goalRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: 8,
   },
-  logMealButton: {
+  goalChip: {
     flex: 1,
-    height: 56,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: "#dcf9ff",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
+  },
+  goalChipActive: {
+    backgroundColor: "#00677d",
+    borderColor: "#00677d",
+  },
+  goalChipText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#3d494d",
+  },
+  goalChipTextActive: {
+    color: "#ffffff",
+  },
+  targetWell: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#dcf9ff",
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
+  },
+  targetLabel: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#006875",
+    letterSpacing: 0.4,
+  },
+  targetHint: {
+    fontSize: 11,
+    color: "#3d494d",
+    marginTop: 2,
+  },
+  targetValueBox: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    backgroundColor: "#eefcff",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#c3e9f1",
+    gap: 4,
+  },
+  targetValueInput: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: "#00677d",
+    minWidth: 54,
+    textAlign: "right",
+    padding: 0,
+  },
+  targetUnit: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#3d494d",
+  },
+  saveButton: {
+    height: 54,
     borderRadius: 16,
     backgroundColor: "#00b4d8",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+    shadowColor: "#00b4d8",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 4,
   },
-  weighInButton: {
-    flex: 1,
-    height: 56,
+  saveButtonText: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#00414f",
+  },
+  footerBanner: {
+    backgroundColor: "#dcf9ff",
     borderRadius: 16,
-    backgroundColor: "#c3e9f1",
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "#bbe1e8",
   },
-  buttonPressed: {
-    transform: [{ scale: 0.97 }],
-  },
-  logMealText: {
-    color: "#00414f",
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  weighInText: {
-    color: "#001f24",
-    fontSize: 14,
-    lineHeight: 16,
-    fontWeight: "800",
-  },
-  weighText: {
-    color: "#00677d",
+  footerText: {
     fontSize: 11,
-    fontWeight: "700",
-  },
-  actionSymbol: {
-    width: 24,
-    height: 24,
-  },
-
-  smallSymbol: {
-    width: 16,
-    height: 16,
-  },
-  symbol: {
-    width: 20,
-    height: 20,
+    fontWeight: "600",
+    color: "#3d494d",
   },
 });
