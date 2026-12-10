@@ -11,7 +11,7 @@ export async function getDatabase() {
 export async function InitializeDatabase() {
   const db = await getDatabase();
 
-  await db.runAsync(`
+  await db.execAsync(`
         PRAGMA journal_mode = WAL;
 
         -- 1. User Profile & Settings Table

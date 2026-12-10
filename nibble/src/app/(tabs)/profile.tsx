@@ -1,6 +1,8 @@
+import { upsertUserProfile } from "@/database/repositories";
+import { calculateTDEE } from "@/utils/calculator";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -15,12 +17,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 //<Record> <Key, Type>
 // TO BE STUDIED
-// const activityMultiplier: Record<string, number> = {
-//   Sedentary: 1.2,
-//   "Lightly Active": 1.375,
-//   "Moderately Active": 1.55,
-//   "Very Active": 1.725,
-// };
+const activityMultiplier: Record<string, number> = {
+  Sedentary: 1.2,
+  "1.375": 1.375,
+  1.55: 1.55,
+  1.725: 1.725,
+};
 
 export default function ProfileScreen() {
   const [image, setImage] = useState<string | null>(null); // string or null values (null) = default
@@ -29,33 +31,35 @@ export default function ProfileScreen() {
   const [age, setAge] = useState<number | null>(21);
   const [weight, setWeight] = useState<number | null>(60);
   const [height, setHeight] = useState<number | null>(180);
-  const [levelActivity, setLevelActivity] = useState<string | null>(null);
+  const [levelActivity, setLevelActivity] = useState<number | null>(null);
   const [nutritionGoal, setNutritionGoal] = useState<string | null>(
     "maintenance",
   );
   const [calories, setCalories] = useState<number | null>(null);
 
-  // TO BE STUDIED
-  // useEffect(() => {
-  //   if (
-  //     weight &&
-  //     height &&
-  //     age &&
-  //     gender &&
-  //     levelActivity &&
-  //     nutritionGoal &&
-  //     activityMultiplier[levelActivity]
-  //   ) {
-  //     const calculatedCalories = calculateTDEE({
-  //       weight: Number(weight),
-  //       height: Number(height),
-  //       age: Number(age),
-  //       gender: gender.toLowerCase() === "female" ? "female" : "male",
-  //       activityLevel: activityMultiplier[levelActivity],
-  //       goalType: nutritionGoal as "deficit" | "maintenance" | "surplus",
-  //     });
-  //   }
-  // });
+  // Calculates if all the fields are inputted
+  useEffect(() => {
+    if (
+      weight &&
+      height &&
+      age &&
+      gender &&
+      levelActivity &&
+      nutritionGoal &&
+      activityMultiplier[levelActivity]
+    ) {
+      const calculatedCalories = calculateTDEE({
+        weight: Number(weight),
+        height: Number(height),
+        age: Number(age),
+        gender: gender.toLowerCase() === "female" ? "female" : "male",
+        activityLevel: activityMultiplier[levelActivity],
+        goalType: nutritionGoal as "deficit" | "maintenance" | "surplus",
+      });
+
+      setCalories(calculatedCalories);
+    }
+  }, [weight, height, age, gender, levelActivity, nutritionGoal]);
 
   // Image Input
   const pickImage = async () => {
@@ -99,7 +103,7 @@ export default function ProfileScreen() {
   });
 
   // Display name Input
-  const submitBtn = () => {
+  const submitBtn = async () => {
     console.log("Image: ", image);
     console.log("Profile Display Name: ", displayName);
     console.log("Gender: ", gender);
@@ -109,6 +113,39 @@ export default function ProfileScreen() {
     console.log("Activity: ", levelActivity);
     console.log("Goal Type: ", nutritionGoal);
     console.log("Calories: ", calories);
+    if (
+      !displayName ||
+      !gender ||
+      !age ||
+      !weight ||
+      !height ||
+      !levelActivity ||
+      !nutritionGoal ||
+      !calories
+    ) {
+      Alert.alert(
+        "Missing Info",
+        "Please fill in all profile fields and calorie target.",
+      );
+      return;
+    }
+    try {
+      await upsertUserProfile({
+        name: displayName?.trim(),
+        age: Number(age),
+        weight: Number(weight),
+        height: Number(height),
+        gender: gender?.toLowerCase(),
+        activity_level: levelActivity,
+        goal_type: nutritionGoal,
+        calorie_target: Number(calories),
+        profile_picture_uri: image ?? undefined,
+      });
+      Alert.alert("Saved", "Your profile has been saved locally.");
+    } catch (error) {
+      console.error("Failed to save profile:", error);
+      Alert.alert("Error", "Could not save profile to database.");
+    }
   };
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -219,8 +256,11 @@ export default function ProfileScreen() {
                 <TextInput
                   style={styles.inputCenter}
                   keyboardType="numeric"
-                  value="18"
-                  onChangeText={setAge}
+                  value={age !== null ? String(age) : ""}
+                  onChangeText={(text) => {
+                    const cleaned = text.replace(/\D/g, "");
+                    setAge(cleaned ? parseInt(cleaned, 10) : null);
+                  }}
                 />
                 <Text style={styles.unitText}>yrs</Text>
               </View>
@@ -245,8 +285,11 @@ export default function ProfileScreen() {
                 <TextInput
                   style={styles.inputCenter}
                   keyboardType="decimal-pad"
-                  defaultValue="170"
-                  onChangeText={setHeight}
+                  value={height !== null ? String(height) : ""}
+                  onChangeText={(text) => {
+                    const parsed = parseFloat(text);
+                    setHeight(Number.isNaN(parsed) ? null : parsed);
+                  }}
                 />
                 <Text style={styles.unitText}>cm</Text>
               </View>
@@ -272,16 +315,15 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.optionCard,
-                (levelActivity === "Sedentary" || pressed) &&
-                  styles.optionCardActive,
+                (levelActivity === 1.2 || pressed) && styles.optionCardActive,
               ]}
-              onPressIn={() => setLevelActivity("Sedentary")}
+              onPressIn={() => setLevelActivity(1.2)}
             >
               <View>
                 <Text
                   style={[
                     styles.optionTitle,
-                    levelActivity === "Sedentary" && styles.optionTitleActive,
+                    levelActivity === 1.2 && styles.optionTitleActive,
                   ]}
                 >
                   Sedentary
@@ -291,7 +333,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <View style={styles.radioOuterActive}>
-                {levelActivity === "Sedentary" ? (
+                {levelActivity === 1.2 ? (
                   <View style={styles.radioInner} />
                 ) : (
                   <View style={styles.radioOuter} />
@@ -302,17 +344,15 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.optionCard,
-                (levelActivity === "Lightly Active" || pressed) &&
-                  styles.optionCardActive,
+                (levelActivity === 1.375 || pressed) && styles.optionCardActive,
               ]}
-              onPressIn={() => setLevelActivity("Lightly Active")}
+              onPressIn={() => setLevelActivity(1.375)}
             >
               <View>
                 <Text
                   style={[
                     styles.optionTitle,
-                    levelActivity === "Lightly Active" &&
-                      styles.optionTitleActive,
+                    levelActivity === 1.375 && styles.optionTitleActive,
                   ]}
                 >
                   Lightly Active
@@ -322,7 +362,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <View style={styles.radioOuterActive}>
-                {levelActivity === "Lightly Active" ? (
+                {levelActivity === 1.375 ? (
                   <View style={styles.radioInner} />
                 ) : (
                   <View style={styles.radioOuter} />
@@ -333,17 +373,15 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.optionCard,
-                (levelActivity === "Moderately Active" || pressed) &&
-                  styles.optionCardActive,
+                (levelActivity === 1.55 || pressed) && styles.optionCardActive,
               ]}
-              onPressIn={() => setLevelActivity("Moderately Active")}
+              onPressIn={() => setLevelActivity(1.55)}
             >
               <View>
                 <Text
                   style={[
                     styles.optionTitle,
-                    levelActivity === "Moderately Active" &&
-                      styles.optionTitleActive,
+                    levelActivity === 1.55 && styles.optionTitleActive,
                   ]}
                 >
                   Moderately Active
@@ -353,7 +391,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <View style={styles.radioOuterActive}>
-                {levelActivity === "Moderately Active" ? (
+                {levelActivity === 1.55 ? (
                   <View style={styles.radioInner} />
                 ) : (
                   <View style={styles.radioOuter} />
@@ -364,16 +402,15 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [
                 styles.optionCard,
-                (levelActivity === "Very Active" || pressed) &&
-                  styles.optionCardActive,
+                (levelActivity === 1.725 || pressed) && styles.optionCardActive,
               ]}
-              onPressIn={() => setLevelActivity("Very Active")}
+              onPressIn={() => setLevelActivity(1.725)}
             >
               <View>
                 <Text
                   style={[
                     styles.optionTitle,
-                    levelActivity === "Very Active" && styles.optionTitleActive,
+                    levelActivity === 1.725 && styles.optionTitleActive,
                   ]}
                 >
                   Very Active
@@ -383,7 +420,7 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <View style={styles.radioOuterActive}>
-                {levelActivity === "Very Active" ? (
+                {levelActivity === 1.725 ? (
                   <View style={styles.radioInner} />
                 ) : (
                   <View style={styles.radioOuter} />
@@ -474,8 +511,11 @@ export default function ProfileScreen() {
               <TextInput
                 style={styles.targetValueInput}
                 keyboardType="numeric"
-                defaultValue="0"
-                onChangeText={setCalories}
+                value={calories !== null ? String(calories) : "0"}
+                onChangeText={(text) => {
+                  const cleaned = text.replace(/\D/g, "");
+                  setCalories(cleaned ? parseInt(cleaned, 10) : 0);
+                }}
               />
               <Text style={styles.targetUnit}>kcal</Text>
             </View>

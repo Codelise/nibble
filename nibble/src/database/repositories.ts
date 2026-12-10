@@ -29,7 +29,7 @@ export async function upsertUserProfile(profile: {
   await db.runAsync(
     `
         INSERT OR REPLACE INTO user_profile(id, name, age, weight, height, gender, activity_level, goal_type, calorie_target, profile_picture_uri, updated_at)
-        VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
     [
       profile.name,

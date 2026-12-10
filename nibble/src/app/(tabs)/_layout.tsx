@@ -1,21 +1,31 @@
+import { InitializeDatabase, getDatabase } from "@/database/db";
+
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Entypo from "@expo/vector-icons/Entypo";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { GlassView } from "expo-glass-effect";
 import { Tabs } from "expo-router";
+import { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
-// async function insertTablesToDB() {
-//   try {
-//     await InitializeDatabase(); // Added await and ()
-//     console.log("Tables created!");
-//   } catch (error) {
-//     console.error("Failed to create tables:", error);
-//   }
-// }
+
 export default function TabLayout() {
-  // useEffect(() => {
-  //   insertTablesToDB();
-  // }, []);
+  // show table
+  useEffect(() => {
+    const showTables = async () => {
+      try {
+        await InitializeDatabase();
+        const db = await getDatabase();
+        const tables = await db.getAllAsync<{ name: string }>(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';",
+        );
+        console.log(tables.map((table) => table.name));
+      } catch (error) {
+        console.error("Could not list database tables:", error);
+      }
+    };
+
+    void showTables();
+  }, []);
   return (
     // headerShown: false = hides the heading for each tab page
     <Tabs
