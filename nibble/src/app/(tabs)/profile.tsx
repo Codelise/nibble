@@ -3,18 +3,61 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import {
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+//<Record> <Key, Type>
+// TO BE STUDIED
+// const activityMultiplier: Record<string, number> = {
+//   Sedentary: 1.2,
+//   "Lightly Active": 1.375,
+//   "Moderately Active": 1.55,
+//   "Very Active": 1.725,
+// };
+
 export default function ProfileScreen() {
   const [image, setImage] = useState<string | null>(null); // string or null values (null) = default
+  const [displayName, setDisplayName] = useState<string | null>("Codelise");
+  const [gender, setGender] = useState<string | null>("Male");
+  const [age, setAge] = useState<number | null>(21);
+  const [weight, setWeight] = useState<number | null>(60);
+  const [height, setHeight] = useState<number | null>(180);
+  const [levelActivity, setLevelActivity] = useState<string | null>(null);
+  const [nutritionGoal, setNutritionGoal] = useState<string | null>(
+    "maintenance",
+  );
+  const [calories, setCalories] = useState<number | null>(null);
 
+  // TO BE STUDIED
+  // useEffect(() => {
+  //   if (
+  //     weight &&
+  //     height &&
+  //     age &&
+  //     gender &&
+  //     levelActivity &&
+  //     nutritionGoal &&
+  //     activityMultiplier[levelActivity]
+  //   ) {
+  //     const calculatedCalories = calculateTDEE({
+  //       weight: Number(weight),
+  //       height: Number(height),
+  //       age: Number(age),
+  //       gender: gender.toLowerCase() === "female" ? "female" : "male",
+  //       activityLevel: activityMultiplier[levelActivity],
+  //       goalType: nutritionGoal as "deficit" | "maintenance" | "surplus",
+  //     });
+  //   }
+  // });
+
+  // Image Input
   const pickImage = async () => {
     const permissionResult =
       await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -37,8 +80,35 @@ export default function ProfileScreen() {
     console.log(result);
 
     if (!result.canceled) {
+      // TO BE SAVED ON DATABASE
       setImage(result.assets[0].uri);
     }
+  };
+
+  const formatToDecimalWeight = (text: string) => {
+    const digitsOnly = text.replace(/\D/g, "");
+
+    const numericValue = digitsOnly ? parseInt(digitsOnly, 10) / 100 : 0;
+
+    setWeight(numericValue);
+  };
+
+  const formattedDecimalWeight = weight?.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  // Display name Input
+  const submitBtn = () => {
+    console.log("Image: ", image);
+    console.log("Profile Display Name: ", displayName);
+    console.log("Gender: ", gender);
+    console.log("Age: ", age);
+    console.log("Weight: ", weight);
+    console.log("Height: ", height);
+    console.log("Activity: ", levelActivity);
+    console.log("Goal Type: ", nutritionGoal);
+    console.log("Calories: ", calories);
   };
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -50,7 +120,11 @@ export default function ProfileScreen() {
         <View style={styles.avatarCard}>
           <View style={styles.avatarRing}>
             <View style={styles.avatarCircle}>
-              <MaterialIcons name="person" size={44} color="#00677d" />
+              {image ? (
+                <Image source={{ uri: image }} style={styles.image} />
+              ) : (
+                <MaterialIcons name="person" size={44} color="#00677d" />
+              )}
             </View>
             <Pressable style={styles.cameraButton} onPress={pickImage}>
               <MaterialIcons name="photo-camera" size={16} color="#ffffff" />
@@ -82,7 +156,8 @@ export default function ProfileScreen() {
                 style={styles.input}
                 placeholder="Enter your name"
                 placeholderTextColor="#6d797e"
-                defaultValue="Aeryun"
+                defaultValue="Codelise"
+                onChangeText={setDisplayName}
               />
             </View>
           </View>
@@ -91,16 +166,48 @@ export default function ProfileScreen() {
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>BIOLOGICAL SEX</Text>
             <View style={styles.rowGap}>
-              <TouchableOpacity style={[styles.pillButton, styles.pillActive]}>
-                <MaterialIcons name="male" size={18} color="#00677d" />
-                <Text style={[styles.pillText, styles.pillTextActive]}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.pillButton,
+                  (gender === "Male" || pressed) && styles.pillActive,
+                ]}
+                onPressIn={() => setGender("Male")}
+              >
+                <MaterialIcons
+                  name="male"
+                  size={18}
+                  color={gender === "Male" ? "#00677d" : "#3d494d"}
+                />
+                <Text
+                  style={[
+                    styles.pillText,
+                    gender === "Male" && styles.pillTextActive,
+                  ]}
+                >
                   Male
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.pillButton}>
-                <MaterialIcons name="female" size={18} color="#3d494d" />
-                <Text style={styles.pillText}>Female</Text>
-              </TouchableOpacity>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.pillButton,
+                  (gender === "Female" || pressed) && styles.pillActive,
+                ]}
+                onPressIn={() => setGender("Female")}
+              >
+                <MaterialIcons
+                  name="female"
+                  size={18}
+                  color={gender === "Female" ? "#00677d" : "#3d494d"}
+                />
+                <Text
+                  style={[
+                    styles.pillText,
+                    gender === "Female" && styles.pillTextActive,
+                  ]}
+                >
+                  Female
+                </Text>
+              </Pressable>
             </View>
           </View>
 
@@ -112,7 +219,8 @@ export default function ProfileScreen() {
                 <TextInput
                   style={styles.inputCenter}
                   keyboardType="numeric"
-                  defaultValue="21"
+                  value="18"
+                  onChangeText={setAge}
                 />
                 <Text style={styles.unitText}>yrs</Text>
               </View>
@@ -124,7 +232,8 @@ export default function ProfileScreen() {
                 <TextInput
                   style={styles.inputCenter}
                   keyboardType="decimal-pad"
-                  defaultValue="74.0"
+                  value={formattedDecimalWeight}
+                  onChangeText={formatToDecimalWeight}
                 />
                 <Text style={styles.unitText}>kg</Text>
               </View>
@@ -137,6 +246,7 @@ export default function ProfileScreen() {
                   style={styles.inputCenter}
                   keyboardType="decimal-pad"
                   defaultValue="170"
+                  onChangeText={setHeight}
                 />
                 <Text style={styles.unitText}>cm</Text>
               </View>
@@ -159,53 +269,127 @@ export default function ProfileScreen() {
           </View>
 
           <View style={styles.optionList}>
-            <TouchableOpacity style={styles.optionCard}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.optionCard,
+                (levelActivity === "Sedentary" || pressed) &&
+                  styles.optionCardActive,
+              ]}
+              onPressIn={() => setLevelActivity("Sedentary")}
+            >
               <View>
-                <Text style={styles.optionTitle}>Sedentary (1.2x)</Text>
+                <Text
+                  style={[
+                    styles.optionTitle,
+                    levelActivity === "Sedentary" && styles.optionTitleActive,
+                  ]}
+                >
+                  Sedentary
+                </Text>
                 <Text style={styles.optionDesc}>
                   Desk work, little to no exercise
                 </Text>
               </View>
-              <View style={styles.radioOuter} />
-            </TouchableOpacity>
+              <View style={styles.radioOuterActive}>
+                {levelActivity === "Sedentary" ? (
+                  <View style={styles.radioInner} />
+                ) : (
+                  <View style={styles.radioOuter} />
+                )}
+              </View>
+            </Pressable>
 
-            <TouchableOpacity
-              style={[styles.optionCard, styles.optionCardActive]}
+            <Pressable
+              style={({ pressed }) => [
+                styles.optionCard,
+                (levelActivity === "Lightly Active" || pressed) &&
+                  styles.optionCardActive,
+              ]}
+              onPressIn={() => setLevelActivity("Lightly Active")}
             >
               <View>
-                <Text style={[styles.optionTitle, styles.optionTitleActive]}>
-                  Lightly Active (1.375x)
+                <Text
+                  style={[
+                    styles.optionTitle,
+                    levelActivity === "Lightly Active" &&
+                      styles.optionTitleActive,
+                  ]}
+                >
+                  Lightly Active
                 </Text>
                 <Text style={styles.optionDesc}>
                   Light exercise or rides 1–3 days/wk
                 </Text>
               </View>
               <View style={styles.radioOuterActive}>
-                <View style={styles.radioInner} />
+                {levelActivity === "Lightly Active" ? (
+                  <View style={styles.radioInner} />
+                ) : (
+                  <View style={styles.radioOuter} />
+                )}
               </View>
-            </TouchableOpacity>
+            </Pressable>
 
-            <TouchableOpacity style={styles.optionCard}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.optionCard,
+                (levelActivity === "Moderately Active" || pressed) &&
+                  styles.optionCardActive,
+              ]}
+              onPressIn={() => setLevelActivity("Moderately Active")}
+            >
               <View>
-                <Text style={styles.optionTitle}>
-                  Moderately Active (1.55x)
+                <Text
+                  style={[
+                    styles.optionTitle,
+                    levelActivity === "Moderately Active" &&
+                      styles.optionTitleActive,
+                  ]}
+                >
+                  Moderately Active
                 </Text>
                 <Text style={styles.optionDesc}>
                   Moderate training 3–5 days/wk
                 </Text>
               </View>
-              <View style={styles.radioOuter} />
-            </TouchableOpacity>
+              <View style={styles.radioOuterActive}>
+                {levelActivity === "Moderately Active" ? (
+                  <View style={styles.radioInner} />
+                ) : (
+                  <View style={styles.radioOuter} />
+                )}
+              </View>
+            </Pressable>
 
-            <TouchableOpacity style={styles.optionCard}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.optionCard,
+                (levelActivity === "Very Active" || pressed) &&
+                  styles.optionCardActive,
+              ]}
+              onPressIn={() => setLevelActivity("Very Active")}
+            >
               <View>
-                <Text style={styles.optionTitle}>Very Active (1.725x)</Text>
+                <Text
+                  style={[
+                    styles.optionTitle,
+                    levelActivity === "Very Active" && styles.optionTitleActive,
+                  ]}
+                >
+                  Very Active
+                </Text>
                 <Text style={styles.optionDesc}>
                   Hard exercise or shifts 6–7 days/wk
                 </Text>
               </View>
-              <View style={styles.radioOuter} />
-            </TouchableOpacity>
+              <View style={styles.radioOuterActive}>
+                {levelActivity === "Very Active" ? (
+                  <View style={styles.radioInner} />
+                ) : (
+                  <View style={styles.radioOuter} />
+                )}
+              </View>
+            </Pressable>
           </View>
         </View>
 
@@ -225,17 +409,57 @@ export default function ProfileScreen() {
 
           {/* Goal Type Selector */}
           <View style={styles.goalRow}>
-            <TouchableOpacity style={[styles.goalChip, styles.goalChipActive]}>
-              <Text style={[styles.goalChipText, styles.goalChipTextActive]}>
-                Cut
+            <Pressable
+              style={({ pressed }) => [
+                styles.goalChip,
+                (nutritionGoal === "deficit" || pressed) &&
+                  styles.goalChipActive,
+              ]}
+              onPressIn={() => setNutritionGoal("deficit")}
+            >
+              <Text
+                style={[
+                  styles.goalChipText,
+                  nutritionGoal === "deficit" && styles.goalChipTextActive,
+                ]}
+              >
+                Deficit
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.goalChip}>
-              <Text style={styles.goalChipText}>Maintain</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.goalChip}>
-              <Text style={styles.goalChipText}>Bulk</Text>
-            </TouchableOpacity>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.goalChip,
+                (nutritionGoal === "maintenance" || pressed) &&
+                  styles.goalChipActive,
+              ]}
+              onPressIn={() => setNutritionGoal("maintenance")}
+            >
+              <Text
+                style={[
+                  styles.goalChipText,
+                  nutritionGoal === "maintenance" && styles.goalChipTextActive,
+                ]}
+              >
+                Maintenance
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.goalChip,
+                (nutritionGoal === "surplus" || pressed) &&
+                  styles.goalChipActive,
+              ]}
+              onPressIn={() => setNutritionGoal("surplus")}
+            >
+              <Text
+                style={[
+                  styles.goalChipText,
+                  nutritionGoal === "surplus" && styles.goalChipTextActive,
+                ]}
+              >
+                Surplus
+              </Text>
+            </Pressable>
           </View>
 
           {/* Calculated Target Display Well */}
@@ -250,7 +474,8 @@ export default function ProfileScreen() {
               <TextInput
                 style={styles.targetValueInput}
                 keyboardType="numeric"
-                defaultValue="1900"
+                defaultValue="0"
+                onChangeText={setCalories}
               />
               <Text style={styles.targetUnit}>kcal</Text>
             </View>
@@ -258,10 +483,10 @@ export default function ProfileScreen() {
         </View>
 
         {/* Primary Save CTA */}
-        <TouchableOpacity style={styles.saveButton} activeOpacity={0.85}>
+        <Pressable style={styles.saveButton} onPress={submitBtn}>
           <MaterialIcons name="check-circle" size={22} color="#00414f" />
           <Text style={styles.saveButtonText}>Save Profile & Recalculate</Text>
-        </TouchableOpacity>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -378,6 +603,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#c9eff7",
     alignItems: "center",
     justifyContent: "center",
+  },
+  image: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
   },
   cameraButton: {
     position: "absolute",
