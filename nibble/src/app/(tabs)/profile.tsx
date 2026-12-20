@@ -1,4 +1,4 @@
-import { upsertUserProfile } from "@/database/repositories";
+import { getUserProfile, upsertUserProfile } from "@/database/repositories";
 import { calculateTDEE } from "@/utils/calculator";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -36,6 +36,25 @@ export default function ProfileScreen() {
     "maintenance",
   );
   const [calories, setCalories] = useState<number | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    async function loadProfile() {
+      const profile: any = await getUserProfile();
+      if (!profile) return;
+
+      setDisplayName(profile.name);
+      setGender(profile.gender);
+      setImage(profile.profile_picture_uri);
+      setAge(profile.age);
+      setWeight(profile.weight);
+      setHeight(profile.height);
+      setLevelActivity(profile.activity_level);
+      setNutritionGoal(profile.goal_type);
+      setCalories(profile.calorie_target);
+    }
+    loadProfile();
+  }, []);
 
   // Calculates if all the fields are inputted
   useEffect(() => {
@@ -142,6 +161,7 @@ export default function ProfileScreen() {
         profile_picture_uri: image ?? undefined,
       });
       Alert.alert("Saved", "Your profile has been saved locally.");
+      setIsEditing(false);
     } catch (error) {
       console.error("Failed to save profile:", error);
       Alert.alert("Error", "Could not save profile to database.");
@@ -149,6 +169,18 @@ export default function ProfileScreen() {
   };
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <Pressable
+        style={[styles.editFab, isEditing && styles.editFabActive]}
+        onPress={() => setIsEditing(true)}
+        onLongPress={() => setIsEditing(false)}
+      >
+        <MaterialIcons
+          name={isEditing ? "lock-open" : "edit"}
+          size={20}
+          color="#ffffff"
+        />
+        <Text style={styles.editFabText}>{isEditing ? "Editing" : "Edit"}</Text>
+      </Pressable>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -163,12 +195,16 @@ export default function ProfileScreen() {
                 <MaterialIcons name="person" size={44} color="#00677d" />
               )}
             </View>
-            <Pressable style={styles.cameraButton} onPress={pickImage}>
+            <Pressable
+              style={styles.cameraButton}
+              onPress={pickImage}
+              disabled={!isEditing}
+            >
               <MaterialIcons name="photo-camera" size={16} color="#ffffff" />
             </Pressable>
           </View>
-          <Text style={styles.profileName}>Aeryun</Text>
-          <Text style={styles.profileSub}>Local Profile</Text>
+          <Text style={styles.profileName}>{displayName || "No Name"}</Text>
+          <Text style={styles.profileSub}>Profile</Text>
         </View>
 
         {/* Personal Details Card */}
@@ -193,8 +229,9 @@ export default function ProfileScreen() {
                 style={styles.input}
                 placeholder="Enter your name"
                 placeholderTextColor="#6d797e"
-                defaultValue="Codelise"
+                value={displayName || "No Display Name"}
                 onChangeText={setDisplayName}
+                editable={isEditing}
               />
             </View>
           </View>
@@ -207,7 +244,9 @@ export default function ProfileScreen() {
                 style={({ pressed }) => [
                   styles.pillButton,
                   (gender === "Male" || pressed) && styles.pillActive,
+                  !isEditing && styles.disabledControl,
                 ]}
+                disabled={!isEditing}
                 onPressIn={() => setGender("Male")}
               >
                 <MaterialIcons
@@ -228,7 +267,9 @@ export default function ProfileScreen() {
                 style={({ pressed }) => [
                   styles.pillButton,
                   (gender === "Female" || pressed) && styles.pillActive,
+                  !isEditing && styles.disabledControl,
                 ]}
+                disabled={!isEditing}
                 onPressIn={() => setGender("Female")}
               >
                 <MaterialIcons
@@ -261,6 +302,7 @@ export default function ProfileScreen() {
                     const cleaned = text.replace(/\D/g, "");
                     setAge(cleaned ? parseInt(cleaned, 10) : null);
                   }}
+                  editable={isEditing}
                 />
                 <Text style={styles.unitText}>yrs</Text>
               </View>
@@ -274,6 +316,7 @@ export default function ProfileScreen() {
                   keyboardType="decimal-pad"
                   value={formattedDecimalWeight}
                   onChangeText={formatToDecimalWeight}
+                  editable={isEditing}
                 />
                 <Text style={styles.unitText}>kg</Text>
               </View>
@@ -290,6 +333,7 @@ export default function ProfileScreen() {
                     const parsed = parseFloat(text);
                     setHeight(Number.isNaN(parsed) ? null : parsed);
                   }}
+                  editable={isEditing}
                 />
                 <Text style={styles.unitText}>cm</Text>
               </View>
@@ -316,7 +360,9 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.optionCard,
                 (levelActivity === 1.2 || pressed) && styles.optionCardActive,
+                !isEditing && styles.disabledControl,
               ]}
+              disabled={!isEditing}
               onPressIn={() => setLevelActivity(1.2)}
             >
               <View>
@@ -345,8 +391,10 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.optionCard,
                 (levelActivity === 1.375 || pressed) && styles.optionCardActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setLevelActivity(1.375)}
+              disabled={!isEditing}
             >
               <View>
                 <Text
@@ -374,8 +422,10 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.optionCard,
                 (levelActivity === 1.55 || pressed) && styles.optionCardActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setLevelActivity(1.55)}
+              disabled={!isEditing}
             >
               <View>
                 <Text
@@ -403,8 +453,10 @@ export default function ProfileScreen() {
               style={({ pressed }) => [
                 styles.optionCard,
                 (levelActivity === 1.725 || pressed) && styles.optionCardActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setLevelActivity(1.725)}
+              disabled={!isEditing}
             >
               <View>
                 <Text
@@ -451,8 +503,10 @@ export default function ProfileScreen() {
                 styles.goalChip,
                 (nutritionGoal === "deficit" || pressed) &&
                   styles.goalChipActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setNutritionGoal("deficit")}
+              disabled={!isEditing}
             >
               <Text
                 style={[
@@ -468,8 +522,10 @@ export default function ProfileScreen() {
                 styles.goalChip,
                 (nutritionGoal === "maintenance" || pressed) &&
                   styles.goalChipActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setNutritionGoal("maintenance")}
+              disabled={!isEditing}
             >
               <Text
                 style={[
@@ -485,8 +541,10 @@ export default function ProfileScreen() {
                 styles.goalChip,
                 (nutritionGoal === "surplus" || pressed) &&
                   styles.goalChipActive,
+                !isEditing && styles.disabledControl,
               ]}
               onPressIn={() => setNutritionGoal("surplus")}
+              disabled={!isEditing}
             >
               <Text
                 style={[
@@ -516,6 +574,7 @@ export default function ProfileScreen() {
                   const cleaned = text.replace(/\D/g, "");
                   setCalories(cleaned ? parseInt(cleaned, 10) : 0);
                 }}
+                editable={isEditing}
               />
               <Text style={styles.targetUnit}>kcal</Text>
             </View>
@@ -523,7 +582,14 @@ export default function ProfileScreen() {
         </View>
 
         {/* Primary Save CTA */}
-        <Pressable style={styles.saveButton} onPress={submitBtn}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.saveButton,
+            !isEditing && styles.disabledControl,
+          ]}
+          onPress={submitBtn}
+          disabled={!isEditing}
+        >
           <MaterialIcons name="check-circle" size={22} color="#00414f" />
           <Text style={styles.saveButtonText}>Save Profile & Recalculate</Text>
         </Pressable>
@@ -942,5 +1008,34 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: "#3d494d",
+  },
+  editFab: {
+    position: "absolute",
+    right: 20,
+    bottom: 110,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 18,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#00677d",
+    shadowColor: "#001f24",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 8,
+    zIndex: 50,
+  },
+  editFabActive: {
+    backgroundColor: "#00b4d8",
+  },
+  editFabText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: "#ffffff",
+  },
+  disabledControl: {
+    opacity: 0.6,
   },
 });
