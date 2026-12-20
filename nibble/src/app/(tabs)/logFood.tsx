@@ -1,6 +1,17 @@
 import { SymbolView } from "expo-symbols";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { searchFood } from "./../../services/foodSearch";
 
 import { BottomTabInset, Spacing } from "@/constants/theme";
 
@@ -58,6 +69,27 @@ const foodItems = [
 type FoodItem = (typeof foodItems)[number];
 
 export default function LogFoodScreen() {
+  const [searchText, setSearchText] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  useEffect(() => {
+    if (!searchText.trim()) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      const results = await searchFood(searchText);
+      setSearchResults(results);
+      setIsSearching(false);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  const itemsToShow = searchText.trim() ? searchResults : foodItems;
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView
@@ -101,19 +133,21 @@ export default function LogFoodScreen() {
             size={18}
             style={styles.searchSymbol}
           />
-          <Text style={styles.searchText}>Lunch</Text>
-          <View style={styles.clearButton}>
-            <SymbolView
-              name={{
-                ios: "xmark",
-                android: "close",
-                web: "close",
-              }}
-              tintColor="#3d494d"
-              size={13}
-              style={styles.clearSymbol}
-            />
-          </View>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search food..."
+            placeholderTextColor="#6d797e"
+            value={searchText}
+            onChangeText={setSearchText}
+          />
+          {searchText.length > 0 && (
+            <Pressable
+              style={styles.clearButton}
+              onPress={() => setSearchText("")}
+            >
+              <Text>X</Text>
+            </Pressable>
+          )}
         </View>
 
         <ScrollView
@@ -188,11 +222,19 @@ export default function LogFoodScreen() {
           </View>
         </View>
 
-        <View style={styles.foodList}>
-          {foodItems.map((item) => (
-            <FoodItemCard key={item.name} item={item} />
-          ))}
-        </View>
+        {isSearching ? (
+          <ActivityIndicator color="#00677d" />
+        ) : itemsToShow.length === 0 ? (
+          <Text style={styles.emptyText}>
+            No result found for "{searchText}".
+          </Text>
+        ) : (
+          <View style={styles.foodList}>
+            {itemsToShow.map((item) => (
+              <FoodItemCard key={item.name} item={item} />
+            ))}
+          </View>
+        )}
 
         <View style={styles.scanButton}>
           <View style={styles.scanIconCircle}>
@@ -526,6 +568,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.16,
     shadowRadius: 5,
     elevation: 2,
+  },
+  searchInput: {
+    flex: 1,
+    color: "#001f24",
+    fontSize: 13,
+    paddingVertical: 8,
   },
   searchSymbol: {
     width: 18,
@@ -862,5 +910,11 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontSize: 12,
     fontWeight: "800",
+  },
+  emptyText: {
+    textAlign: "center",
+    color: "#3d494d",
+    fontSize: 12,
+    paddingVertical: 16,
   },
 });
