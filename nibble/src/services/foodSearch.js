@@ -176,3 +176,76 @@ async function searchUSDA(query) {
     };
   });
 }
+
+// Look up a single food by barcode using FatSecret
+export async function findFoodByBarcode(barcode) {
+  const cleanBarcode = String(barcode || "").trim();
+  if (!cleanBarcode) return null;
+
+  const tokenResponse = await fetch(
+    "https://oauth.fatsecret.com/connect/token", // the door where passes are handed out
+    {
+      method: "POST", // "POST" means we are sending something to them
+      headers: {
+        // Mix our ID and secret into one scrambled string (Base64)
+        // so FatSecret knows who is asking.
+        Authorization: "Basic " + btoa(FS_ID + ":" + FS_SECRET),
+        // We're telling them how our message is written.
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      // "I'm an app (not a person), and I only want basic stuff."
+      body: "grant_type=client_credentials&scope=basic",
+    },
+  );
+
+  // If they said no (wrong keys, server down), give up: nothing found.
+  if (!tokenResponse.ok) return [];
+
+  // Step 1: Convert barcode into a FatSecret food_id
+  const idUrl =
+    "https://platform.fatsecret.com/rest/food/barcode/find-by-id/v1?barcode=" +
+    encodeURIComponent(cleanBarcode) +
+    "&format=json";
+
+  const idResponse = await fetch(idUrl, {
+    headers: { Authorization: "Bearer " + tokenResponse },
+  });
+  if (!idResponse.ok) return null;
+
+  const idData = await idResponse.json();
+  const foodId = idData?.food_id?.value || idData?.food_id;
+  if (!foodId) return null;
+
+  // Step 2: Fetch the food details using that food_id
+  const foodUrl =
+    "https://platform.fatsecret.com/rest/food/v4?food_id=" +
+    encodeURIComponent(foodId) +
+    "&format=json";
+
+  const foodResponse = await fetch(foodUrl, {
+    headers: { Authorization: "Bearer " + tokenResponse },
+  });
+  if (!foodResponse.ok) return null;
+
+  const foodData = await foodResponse.json();
+  const food = foodData?.food;
+  if (!food) return null;
+
+  const servingList = food.servings?.serving;
+  const firstServing = Array.isArray(servingList)
+    ? servingList[0]
+    : servingList;
+
+  return {
+    id: "fs-" + food.food_id,
+    name: food.food_name || "Scanned Food",
+    calories: Math.round(Number(firstServing?.calories || 0)) + " kcal",
+    serving: firstServing?.serving_description || "1 serving",
+    protein: (firstServing?.protein || "0") + "g",
+    carbs: (firstServing?.carbohydrate || "0") + "g",
+    fats: (firstServing?.fat || "0") + "g",
+    note: "FatSecret Barcode",
+    noteColor: "#00677d",
+    source: "FatSecret",
+  };
+}

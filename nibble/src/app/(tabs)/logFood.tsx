@@ -1,8 +1,10 @@
+import { BottomTabInset, Spacing } from "@/constants/theme";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
+  Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,68 +13,38 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { searchFood } from "./../../services/foodSearch";
+import {
+  addFoodToCart,
+  getCartItems,
+  saveCartToFoodLogs,
+} from "./../../services/foodCart";
+import { findFoodByBarcode, searchFood } from "./../../services/foodSearch";
 
-import { BottomTabInset, Spacing } from "@/constants/theme";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { getUserProfile } from "./../../database/repositories";
 
-const foodItems = [
-  {
-    name: "Grilled Chicken Breast",
-    calories: "297 kcal",
-    serving: "Skinless, 180g",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuA2eQPDDeQwTS9ZLlZX7hFzSLwNnUhpwBrQV5Q5rwA86GnBNAiWKKd3E9GFT45kbak6O_L0WjOutXqlDk5x4vHAy9G5H3kSMctmRnCBVDM0Eybhg-k5i8_GRLXT6TpiRsLeU87xILu010M_UqDy5-OjLaKYII0yh_3l7A347HcYrOnAYkrgkmQoT-rm5SeauXrGUnq48yan4rPIHs3lgh6A4gMCCVn4hCJ3DLtNT0-O",
-    protein: "56g",
-    carbs: "0g",
-    fats: "6.5g",
-    note: "75% Protein",
-    noteColor: "#006875",
-  },
-  {
-    name: "Organic Quinoa (Cooked)",
-    calories: "180 kcal",
-    serving: "150g serving",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCzH-n6iF3rgAB1x18WwC8bK32xGytxqxMUjvFKPtlQ5JobAW50Wymy_bUGBF6R28mWqe4hnXT-T57BJ6jZUeodfF-yI2wpcjBAys0KXPkCL9xLuRAyIHGrSBjNQU88hwSkKokz8qI643xCJb4QIgurDToDbvm7uXdLTuU03J09ZTeG9_CXUSxa9BtIc6ZgW_-4EbkxOQdQMehR7uAN8NsV_Bion9t5OcLTLguUrjzJ",
-    protein: "6g",
-    carbs: "32g",
-    fats: "3g",
-    note: "Clean Carbs",
-    noteColor: "#00677d",
-  },
-  {
-    name: "Hass Avocado (Sliced)",
-    calories: "80 kcal",
-    serving: "50g sliced",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuArOzweJ3j6umUnL9Pnk9xjFQucm6cpu4Wpo2OdrwWQkw9wLCH3Tr0Tk9z8Nf1d7UZHErw9CaQNZPKSgLGc-dWYkNebaqqlk0yDHPd9tD3MAE0E2zXkV3Qik0YDNlmwl9M-QcGXtUzVpg3Wm8Bq7YjWwMUP-bHGUdOW3ucg0VNOhNS3yGRqGE1vplZcxvwxeD0y_11_biB6oqgYGWQ7hzhzfyDj_2_ZPiru0yqymGMX",
-    protein: "1g",
-    carbs: "4g",
-    fats: "7.5g",
-    note: "Healthy Fats",
-    noteColor: "#006875",
-  },
-  {
-    name: "Greek Yogurt 0% Fat",
-    calories: "100 kcal",
-    serving: "Chobani, 170g",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDwtCQmLZ9CpCULCekESOwqmKI4GWiVYKmQBKO_poADz9KWad4QIK5xIi9A07Fiz__jOmiRLHdnKLpC4GVsSI4hNPA7aVWkPkLWc9RC586ya207m8TO3HlytSDBOna4PZVekKhqvM8gDF_QmLfDhyjan5x-a-Pf-PLlBDGV4RpQh2dpQASsM5r45FDGxOmm0Z2ZgRM4kHCiMbor1lrM5kzDvrNCHCvjYfD8Z6DKT0S4",
-    protein: "18g",
-    carbs: "6g",
-    fats: "0g",
-    note: "Zero Fat",
-    noteColor: "#006399",
-  },
-];
-
-type FoodItem = (typeof foodItems)[number];
+const mealOptions = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 
 export default function LogFoodScreen() {
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
+  // Track active meal slot and cart items saved in local storage
+  const [selectedMeal, setSelectedMeal] = useState("Lunch");
+  const [cartItems, setCartItems] = useState<any[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
+  const [currentCalories, setCurrentCalories] = useState(0);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [hasScanned, setHasScanned] = useState(false);
+
+  // Load any saved cart items when the screen opens
+  useEffect(() => {
+    getCartItems().then((items) => setCartItems(items || []));
+  }, []);
+
+  // Debounced API search
   useEffect(() => {
     if (!searchText.trim()) {
       setSearchResults([]);
@@ -83,56 +55,108 @@ export default function LogFoodScreen() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       const results = await searchFood(searchText);
-      setSearchResults(results);
+      setSearchResults(results || []);
       setIsSearching(false);
     }, 400);
+
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const itemsToShow = searchText.trim() ? searchResults : foodItems;
+  useEffect(() => {
+    async function loadProfile() {
+      const profile: any = await getUserProfile();
+      if (!profile) return;
+
+      setCurrentCalories(profile.calorie_target);
+    }
+    loadProfile();
+  }, []);
+
+  // Open the camera after checking permission
+  async function handleOpenScanner() {
+    if (!permission?.granted) {
+      const result = await requestPermission();
+      if (!result.granted) {
+        Alert.alert("Camera Needed", "Allow camera access to scan barcodes.");
+        return;
+      }
+    }
+    setHasScanned(false);
+    setIsScannerOpen(true);
+  }
+
+  // Run once when a barcode is detected
+  async function handleBarcodeScanned({ data }: { data: any }) {
+    if (hasScanned) return;
+    setHasScanned(true);
+    setIsScannerOpen(false);
+
+    setSearchText(data);
+    setIsSearching(true);
+
+    const scannedFood = await findFoodByBarcode(data);
+    setSearchResults(scannedFood ? [scannedFood] : []);
+    setIsSearching(false);
+  }
+
+  const itemsToShow = searchText.trim() ? searchResults : [];
+
+  // Add a food card into the staging cart
+  async function handleAddFood(item: any) {
+    const updatedCart = await addFoodToCart(item, selectedMeal);
+    setCartItems(updatedCart);
+  }
+
+  // Save all cart items into SQLite food_logs
+  async function handleSaveLog() {
+    if (cartItems.length === 0 || isSaving) return;
+
+    setIsSaving(true);
+    try {
+      const savedCount = await saveCartToFoodLogs();
+      setCartItems([]);
+      Alert.alert(
+        "Saved",
+        `Added ${savedCount} food item(s) to your daily log.`,
+      );
+    } catch (error) {
+      console.error("Save food log failed:", error);
+      Alert.alert("Error", "Could not save food log.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  // Totals shown in the basket card
+  const totalCalories = cartItems.reduce(
+    (sum, item) => sum + (item.calories || 0),
+    0,
+  );
+  const totalProtein = cartItems.reduce(
+    (sum, item) => sum + (item.protein || 0),
+    0,
+  );
+  const totalCarbs = cartItems.reduce(
+    (sum, item) => sum + (item.carbs || 0),
+    0,
+  );
+  const totalFats = cartItems.reduce((sum, item) => sum + (item.fats || 0), 0);
+
+  // Simple percentage widths for the macro bars (capped at 100%)
+  const proteinWidth =
+    `${Math.min(100, Math.round((totalProtein / 150) * 100))}%` as `${number}%`;
+  const carbsWidth =
+    `${Math.min(100, Math.round((totalCarbs / 200) * 100))}%` as `${number}%`;
+  const fatsWidth =
+    `${Math.min(100, Math.round((totalFats / 70) * 100))}%` as `${number}%`;
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.slotSection}>
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionLabel}>Log Food</Text>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.mealSlots}
-          >
-            <View style={styles.mealPill}>
-              <Text style={styles.mealPillText}>Breakfast</Text>
-            </View>
-            <View style={[styles.mealPill, styles.activeMealPill]}>
-              <View style={styles.activeMealDot} />
-              <Text style={styles.activeMealText}>Lunch</Text>
-            </View>
-            <View style={styles.mealPill}>
-              <Text style={styles.mealPillText}>Dinner</Text>
-            </View>
-            <View style={styles.mealPill}>
-              <Text style={styles.mealPillText}>Snacks</Text>
-            </View>
-          </ScrollView>
-        </View>
-
         <View style={styles.searchBar}>
-          <SymbolView
-            name={{
-              ios: "magnifyingglass",
-              android: "search",
-              web: "search",
-            }}
-            tintColor="#00677d"
-            size={18}
-            style={styles.searchSymbol}
-          />
           <TextInput
             style={styles.searchInput}
             placeholder="Search food..."
@@ -148,50 +172,17 @@ export default function LogFoodScreen() {
               <Text>X</Text>
             </Pressable>
           )}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterList}
-        >
-          <View style={[styles.filterChip, styles.activeFilterChip]}>
-            <SymbolView
-              name={{
-                ios: "checkmark",
-                android: "done",
-                web: "done",
-              }}
-              tintColor="#ffffff"
-              size={12}
-              style={styles.filterSymbol}
-            />
-            <Text style={styles.activeFilterText}>All</Text>
-          </View>
-
-          <View style={styles.filterChip}>
-            <SymbolView
-              name={{
-                ios: "checkmark.seal",
-                android: "verified",
-                web: "verified",
-              }}
-              tintColor="#006875"
-              size={12}
-              style={styles.filterSymbol}
-            />
-            <Text style={styles.filterText}>USDA Verified</Text>
-          </View>
-
-          <View style={styles.filterChip}>
-            <Text style={styles.filterText}>FatSecret DB</Text>
-          </View>
-
-          <View style={styles.filterChip}>
-            <Text style={styles.filterText}>Custom / Saved</Text>
-          </View>
-
-          <View style={styles.filterChip}>
+          <SymbolView
+            name={{
+              ios: "magnifyingglass",
+              android: "search",
+              web: "search",
+            }}
+            tintColor="#00677d"
+            size={18}
+            style={styles.searchSymbol}
+          />
+          <Pressable onPress={handleOpenScanner}>
             <SymbolView
               name={{
                 ios: "barcode.viewfinder",
@@ -199,58 +190,60 @@ export default function LogFoodScreen() {
                 web: "qr_code_scanner",
               }}
               tintColor="#00677d"
-              size={15}
-              style={styles.filterSymbol}
+              size={18}
+              style={styles.searchSymbol}
             />
-          </View>
-        </ScrollView>
+          </Pressable>
+        </View>
 
         <View style={styles.resultsHeading}>
-          <Text style={styles.resultsLabel}>FAST SEARCH MATCHES (4)</Text>
-          <View style={styles.engineLabel}>
-            <SymbolView
-              name={{
-                ios: "bolt.fill",
-                android: "flash_on",
-                web: "flash_on",
-              }}
-              tintColor="#006875"
-              size={12}
-              style={styles.tinySymbol}
-            />
-            <Text style={styles.engineText}>Instant Offline Engine</Text>
-          </View>
+          <Text style={styles.resultsLabel}>
+            SEARCH MATCHED ({itemsToShow.length})
+          </Text>
+        </View>
+        <View style={styles.slotSection}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mealSlots}
+          >
+            {mealOptions.map((meal) => {
+              const isActive = selectedMeal === meal;
+              return (
+                <Pressable
+                  key={meal}
+                  onPress={() => setSelectedMeal(meal)}
+                  style={[styles.mealPill, isActive && styles.activeMealPill]}
+                >
+                  {isActive && <View style={styles.activeMealDot} />}
+                  <Text
+                    style={
+                      isActive ? styles.activeMealText : styles.mealPillText
+                    }
+                  >
+                    {meal}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         {isSearching ? (
           <ActivityIndicator color="#00677d" />
         ) : itemsToShow.length === 0 ? (
-          <Text style={styles.emptyText}>
-            No result found for "{searchText}".
-          </Text>
+          <Text style={styles.emptyText}>No foods Log. Log your Food</Text>
         ) : (
           <View style={styles.foodList}>
-            {itemsToShow.map((item) => (
-              <FoodItemCard key={item.name} item={item} />
+            {itemsToShow.map((item: any, index: number) => (
+              <FoodItemCard
+                key={item.id ?? `${item.name}-${index}`}
+                item={item}
+                onAdd={() => handleAddFood(item)}
+              />
             ))}
           </View>
         )}
-
-        <View style={styles.scanButton}>
-          <View style={styles.scanIconCircle}>
-            <SymbolView
-              name={{
-                ios: "camera.fill",
-                android: "photo_camera",
-                web: "photo_camera",
-              }}
-              tintColor="#ffffff"
-              size={18}
-              style={styles.scanSymbol}
-            />
-          </View>
-          <Text style={styles.scanButtonText}>Scan Barcode (Offline)</Text>
-        </View>
 
         <View style={styles.basketCard}>
           <View style={styles.basketHeader}>
@@ -269,15 +262,19 @@ export default function LogFoodScreen() {
               </View>
 
               <View>
-                <Text style={styles.basketTitle}>Current Lunch Basket</Text>
+                <Text style={styles.basketTitle}>
+                  Current {selectedMeal} Basket
+                </Text>
                 <Text style={styles.basketSubtitle}>
-                  2 items added to staging
+                  {cartItems.length} item(s) added to staging
                 </Text>
               </View>
             </View>
 
             <View style={styles.calorieTotal}>
-              <Text style={styles.calorieNumber}>477</Text>
+              <Text style={styles.calorieNumber}>
+                {Math.round(totalCalories)} /{currentCalories}
+              </Text>
               <Text style={styles.calorieUnit}>kcal</Text>
             </View>
           </View>
@@ -285,27 +282,34 @@ export default function LogFoodScreen() {
           <View style={styles.basketMacros}>
             <BasketMacro
               label="PROTEIN"
-              value="62g"
-              progress="72%"
+              value={`${Math.round(totalProtein)}g`}
+              progress={proteinWidth}
               color="#006399"
             />
             <View style={styles.macroDivider} />
             <BasketMacro
               label="CARBS"
-              value="32g"
-              progress="45%"
+              value={`${Math.round(totalCarbs)}g`}
+              progress={carbsWidth}
               color="#00b4d8"
             />
             <View style={styles.macroDivider} />
             <BasketMacro
               label="FATS"
-              value="9.5g"
-              progress="25%"
+              value={`${Number(totalFats.toFixed(1))}g`}
+              progress={fatsWidth}
               color="#60b1bf"
             />
           </View>
 
-          <View style={styles.saveButton}>
+          <Pressable
+            style={[
+              styles.saveButton,
+              (cartItems.length === 0 || isSaving) && styles.saveButtonDisabled,
+            ]}
+            onPress={handleSaveLog}
+            disabled={cartItems.length === 0 || isSaving}
+          >
             <SymbolView
               name={{
                 ios: "checkmark.circle.fill",
@@ -316,20 +320,38 @@ export default function LogFoodScreen() {
               size={16}
               style={styles.saveSymbol}
             />
-            <Text style={styles.saveButtonText}>Save Entry to Daily Log</Text>
-          </View>
+            <Text style={styles.saveButtonText}>
+              {isSaving ? "Saving..." : "Save Log"}
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
+      <Modal visible={isScannerOpen} animationType="slide">
+        <View style={styles.scannerContainer}>
+          <CameraView
+            style={styles.camera}
+            facing="back"
+            onBarcodeScanned={handleBarcodeScanned}
+            barcodeScannerSettings={{
+              barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e", "code128"],
+            }}
+          />
+          <Pressable
+            style={styles.closeScannerButton}
+            onPress={() => setIsScannerOpen(false)}
+          >
+            <Text style={styles.closeScannerText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
-function FoodItemCard({ item }: { item: FoodItem }) {
+function FoodItemCard({ item, onAdd }: { item: any; onAdd: () => void }) {
   return (
     <View style={styles.foodCard}>
       <View style={styles.foodTopRow}>
-        <Image source={{ uri: item.image }} style={styles.foodImage} />
-
         <View style={styles.foodDetails}>
           <Text numberOfLines={1} style={styles.foodName}>
             {item.name}
@@ -343,26 +365,26 @@ function FoodItemCard({ item }: { item: FoodItem }) {
           </View>
         </View>
 
-        <View style={styles.addButton}>
+        <Pressable style={styles.addButton} onPress={onAdd}>
           <SymbolView
             name={{
               ios: "plus",
               android: "add",
               web: "add",
             }}
-            tintColor="#00677d"
+            tintColor="#ffffff"
             size={17}
             style={styles.addSymbol}
           />
-        </View>
+        </Pressable>
       </View>
 
       <View style={styles.nutritionRow}>
         <NutritionBadge label={`P: ${item.protein}`} dotColor="#006399" />
         <NutritionBadge label={`C: ${item.carbs}`} dotColor="#006875" />
         <NutritionBadge label={`F: ${item.fats}`} dotColor="#67bafd" />
-        <Text style={[styles.foodNote, { color: item.noteColor }]}>
-          {item.note}
+        <Text style={[styles.foodNote, { color: item.noteColor || "#006875" }]}>
+          {item.note || item.source || ""}
         </Text>
       </View>
     </View>
@@ -422,70 +444,6 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + Spacing.four,
     gap: 12,
   },
-  header: {
-    minHeight: 46,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  brandIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: "#dcf9ff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  brandSymbol: {
-    width: 22,
-    height: 22,
-  },
-  brandTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  brandName: {
-    color: "#001f24",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  brandSeparator: {
-    color: "#bcc9ce",
-    fontSize: 12,
-  },
-  pageName: {
-    color: "#00677d",
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  syncRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 2,
-  },
-  syncDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#00b4d8",
-  },
-  syncText: {
-    color: "#006875",
-    fontSize: 9,
-    fontWeight: "700",
-  },
-  profileImage: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-  },
   slotSection: {
     gap: 4,
   },
@@ -499,16 +457,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 0.8,
-  },
-  cachedLabel: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  cachedText: {
-    color: "#006875",
-    fontSize: 9,
-    fontWeight: "700",
   },
   tinySymbol: {
     width: 12,
@@ -559,6 +507,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 9,
     paddingHorizontal: 12,
     borderRadius: 14,
@@ -579,11 +528,6 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
   },
-  searchText: {
-    flex: 1,
-    color: "#001f24",
-    fontSize: 13,
-  },
   clearButton: {
     width: 25,
     height: 25,
@@ -591,10 +535,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#eefcff",
     alignItems: "center",
     justifyContent: "center",
-  },
-  clearSymbol: {
-    width: 13,
-    height: 13,
   },
   filterList: {
     flexDirection: "row",
@@ -675,12 +615,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  foodImage: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: "#c3e9f1",
-  },
   foodDetails: {
     flex: 1,
     minWidth: 0,
@@ -716,7 +650,7 @@ const styles = StyleSheet.create({
     height: 30,
     marginLeft: 6,
     borderRadius: 15,
-    backgroundColor: "#eefcff",
+    backgroundColor: "#00b4d8",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#0077b6",
@@ -902,6 +836,9 @@ const styles = StyleSheet.create({
     shadowRadius: 5,
     elevation: 2,
   },
+  saveButtonDisabled: {
+    opacity: 0.55,
+  },
   saveSymbol: {
     width: 16,
     height: 16,
@@ -916,5 +853,25 @@ const styles = StyleSheet.create({
     color: "#3d494d",
     fontSize: 12,
     paddingVertical: 16,
+  },
+  scannerContainer: {
+    flex: 1,
+    backgroundColor: "#000000",
+  },
+  camera: {
+    flex: 1,
+  },
+  closeScannerButton: {
+    position: "absolute",
+    bottom: 40,
+    alignSelf: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: "#00677d",
+  },
+  closeScannerText: {
+    color: "#ffffff",
+    fontWeight: "700",
   },
 });
