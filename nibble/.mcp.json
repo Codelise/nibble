@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "skills-hub": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@skills-hub-ai/mcp"],
+      "tools": ["*"]
+    }
+  }
+}

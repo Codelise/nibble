@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "anti-slop-antislop-code": {
+      "version": "1.0.2",
+      "installedAt": "2026-12-24T10:15:36.275Z",
+      "platform": "opencode",
+      "contentHash": "8b32bebda2e8a38f8f75ccd2e6847c150a78ad4f06f7ea72f1f04f4b630d4b60"
+    },
+    "anti-slop-antislop-ui": {
+      "version": "1.0.5",
+      "installedAt": "2026-12-24T10:15:53.216Z",
+      "platform": "opencode",
+      "contentHash": "42762c80f7cfd6f073704ca85e05da87389e587bdd4dbdcf0d13460c4fd8b05b"
+    },
+    "anti-slop-antislop": {
+      "version": "1.0.13",
+      "installedAt": "2026-12-24T10:16:29.202Z",
+      "platform": "opencode",
+      "contentHash": "1f679d84e9f0819f8f1a56799e0ad186bdcfcdb64d74edaff07e3c7532df469b"
+    }
+  }
+}

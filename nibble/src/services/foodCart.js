@@ -79,3 +79,10 @@ export async function saveCartToFoodLogs() {
   await clearCartItems();
   return cartItems.length;
 }
+
+export async function removeFoodFromCart(cartId) {
+  const currentCart = await getCartItems();
+  const updatedCart = currentCart.filter((item) => item.cartId !== cartId);
+  await Storage.setItem(CART_KEY, JSON.stringify(updatedCart));
+  return updatedCart;
+}

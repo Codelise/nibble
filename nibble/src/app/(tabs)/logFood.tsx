@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   addFoodToCart,
   getCartItems,
+  removeFoodFromCart,
   saveCartToFoodLogs,
 } from "./../../services/foodCart";
 import { findFoodByBarcode, searchFood } from "./../../services/foodSearch";
@@ -99,15 +100,34 @@ export default function LogFoodScreen() {
     setIsSearching(false);
   }
 
+  // for searched items to show
   const itemsToShow = searchText.trim() ? searchResults : [];
+  // for searching items
+  const hasSearchText = searchText.trim().length > 0;
 
-  // Add a food card into the staging cart
   async function handleAddFood(item: any) {
     const updatedCart = await addFoodToCart(item, selectedMeal);
     setCartItems(updatedCart);
+
+    const nextCalories = updatedCart.reduce(
+      (sum: number, entry: any) => sum + (entry.calories || 0),
+      0,
+    );
+
+    if (currentCalories > 0 && Math.round(nextCalories) > currentCalories) {
+      Alert.alert(
+        "Calorie Limit",
+        "You exceeded your target calories. You fat fuck!",
+      );
+    }
   }
 
-  // Save all cart items into SQLite food_logs
+  async function handleRemoveFood(cartId: string) {
+    const updatedCart = await removeFoodFromCart(cartId);
+    setCartItems(updatedCart);
+    Alert.alert("Removed item", "Successfully remove food");
+  }
+
   async function handleSaveLog() {
     if (cartItems.length === 0 || isSaving) return;
 
@@ -140,7 +160,7 @@ export default function LogFoodScreen() {
     (sum, item) => sum + (item.carbs || 0),
     0,
   );
-  const totalFats = cartItems.reduce((sum, item) => sum + (item.fats || 0), 0);
+  const totalFats = cartItems.reduce((sum, item) => sum + (item.fat || 0), 0);
 
   // Simple percentage widths for the macro bars (capped at 100%)
   const proteinWidth =
@@ -149,6 +169,10 @@ export default function LogFoodScreen() {
     `${Math.min(100, Math.round((totalCarbs / 200) * 100))}%` as `${number}%`;
   const fatsWidth =
     `${Math.min(100, Math.round((totalFats / 70) * 100))}%` as `${number}%`;
+
+  const hasCalorieTarget = currentCalories > 0;
+  const isOverTarget =
+    hasCalorieTarget && Math.round(totalCalories) > currentCalories;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -196,11 +220,13 @@ export default function LogFoodScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.resultsHeading}>
-          <Text style={styles.resultsLabel}>
-            SEARCH MATCHED ({itemsToShow.length})
-          </Text>
-        </View>
+        {hasSearchText && (
+          <View style={styles.resultsHeading}>
+            <Text style={styles.resultsLabel}>
+              SEARCH MATCHED ({itemsToShow.length})
+            </Text>
+          </View>
+        )}
         <View style={styles.slotSection}>
           <ScrollView
             horizontal
@@ -229,20 +255,43 @@ export default function LogFoodScreen() {
           </ScrollView>
         </View>
 
-        {isSearching ? (
-          <ActivityIndicator color="#00677d" />
-        ) : itemsToShow.length === 0 ? (
-          <Text style={styles.emptyText}>No foods Log. Log your Food</Text>
-        ) : (
+        {hasSearchText &&
+          (isSearching ? (
+            <ActivityIndicator color="#00677d" />
+          ) : itemsToShow.length === 0 ? (
+            <Text style={styles.emptyText}>
+              No foods found for "{searchText.trim()}"
+            </Text>
+          ) : (
+            <View style={styles.foodList}>
+              {itemsToShow.map((item: any, index: number) => (
+                <FoodItemCard
+                  key={item.id ?? `${item.name}-${index}`}
+                  item={item}
+                  onAdd={() => handleAddFood(item)}
+                  isLoggedFood={false}
+                />
+              ))}
+            </View>
+          ))}
+        {cartItems.length > 0 ? (
           <View style={styles.foodList}>
-            {itemsToShow.map((item: any, index: number) => (
+            {cartItems.map((item: any, index: number) => (
               <FoodItemCard
                 key={item.id ?? `${item.name}-${index}`}
                 item={item}
+                isLoggedFood={true}
                 onAdd={() => handleAddFood(item)}
+                onDelete={() => handleRemoveFood(item.cartId)}
               />
             ))}
           </View>
+        ) : (
+          !hasSearchText && (
+            <Text style={styles.emptyText}>
+              No foods logged yet. {"\n"} Log your food now!
+            </Text>
+          )
         )}
 
         <View style={styles.basketCard}>
@@ -273,7 +322,14 @@ export default function LogFoodScreen() {
 
             <View style={styles.calorieTotal}>
               <Text style={styles.calorieNumber}>
-                {Math.round(totalCalories)} /{currentCalories}
+                <Text
+                  style={
+                    isOverTarget ? styles.calorieExceeded : styles.calorieNormal
+                  }
+                >
+                  {Math.round(totalCalories)}
+                </Text>
+                <Text style={styles.calorieTarget}> /{currentCalories}</Text>
               </Text>
               <Text style={styles.calorieUnit}>kcal</Text>
             </View>
@@ -348,7 +404,17 @@ export default function LogFoodScreen() {
   );
 }
 
-function FoodItemCard({ item, onAdd }: { item: any; onAdd: () => void }) {
+function FoodItemCard({
+  item,
+  onAdd,
+  onDelete,
+  isLoggedFood = false,
+}: {
+  item: any;
+  onAdd: () => void;
+  onDelete?: () => void;
+  isLoggedFood?: boolean;
+}) {
   return (
     <View style={styles.foodCard}>
       <View style={styles.foodTopRow}>
@@ -377,12 +443,27 @@ function FoodItemCard({ item, onAdd }: { item: any; onAdd: () => void }) {
             style={styles.addSymbol}
           />
         </Pressable>
+
+        {isLoggedFood && onDelete && (
+          <Pressable style={styles.deleteButton} onPress={onDelete}>
+            <SymbolView
+              name={{
+                ios: "minus",
+                android: "delete",
+                web: "delete",
+              }}
+              tintColor="#ffffff"
+              size={17}
+              style={styles.deleteSymbol}
+            />
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.nutritionRow}>
         <NutritionBadge label={`P: ${item.protein}`} dotColor="#006399" />
         <NutritionBadge label={`C: ${item.carbs}`} dotColor="#006875" />
-        <NutritionBadge label={`F: ${item.fats}`} dotColor="#67bafd" />
+        <NutritionBadge label={`F: ${item.fat}`} dotColor="#67bafd" />
         <Text style={[styles.foodNote, { color: item.noteColor || "#006875" }]}>
           {item.note || item.source || ""}
         </Text>
@@ -663,6 +744,24 @@ const styles = StyleSheet.create({
     width: 17,
     height: 17,
   },
+  deleteButton: {
+    width: 30,
+    height: 30,
+    marginLeft: 6,
+    borderRadius: 15,
+    backgroundColor: "#af3939",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#667177",
+    shadowOffset: { width: 1, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  deleteSymbol: {
+    width: 17,
+    height: 17,
+  },
   nutritionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -873,5 +972,14 @@ const styles = StyleSheet.create({
   closeScannerText: {
     color: "#ffffff",
     fontWeight: "700",
+  },
+  calorieNormal: {
+    color: "#00677d",
+  },
+  calorieExceeded: {
+    color: "red",
+  },
+  calorieTarget: {
+    color: "#00677d",
   },
 });

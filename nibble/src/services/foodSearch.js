@@ -111,7 +111,7 @@ async function searchFatSecret(query) {
         serving: servingMatch ? servingMatch[1].trim() : "1 serving",
         protein: (protMatch ? protMatch[1] : "0") + "g",
         carbs: (carbMatch ? carbMatch[1] : "0") + "g",
-        fats: (fatMatch ? fatMatch[1] : "0") + "g",
+        fat: (fatMatch ? fatMatch[1] : "0") + "g",
         note: "FatSecret DB",
         noteColor: "#00677d",
         source: "FatSecret",
